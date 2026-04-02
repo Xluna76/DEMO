@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Component Expanders — Professional Web Demo</title>
+  <meta name="description" content="An investigation into expandable card layouts and scalable grid patterns.">
+  <meta property="og:title" content="Team / Components Area">
+  <meta property="og:description" content="View how our layout framework handles high-density text arrays without losing structural integrity.">
+  <meta property="og:image" content="assets/logo.png">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            heading: ['Outfit', 'sans-serif']
+          },
+          colors: { brand: { main: '#184D88', accent: '#33B566', bg: '#f8fafc', dark: '#0f172a' } }
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    html, body { background-color: #0f172a; font-family: 'Inter', sans-serif; color: #334155; scroll-behavior: smooth; margin: 0; padding: 0; }
+    h1, h2, h3, h4, h5, h6, .font-black, .font-serif, .font-bold { font-family: 'Outfit', sans-serif !important; }
+    @media (pointer: fine) { 
+      .custom-cursor-active * { cursor: none !important; } 
+    }
+    .fade-in-up { opacity: 0; transform: translateY(20px); animation: fadeInUp 0.8s ease-out forwards; }
+    @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
+    .nav-link { position: relative; font-weight: 600; color: #64748b; transition: color 0.3s; padding-bottom: 4px; }
+    .nav-link:hover { color: #184D88; }
+    .nav-link.active { font-weight: 800; color: #184D88; border-bottom: 4px solid #33B566; }
+    .btn-scale { transition: all 0.3s ease; }
+    .btn-scale:hover { transform: scale(1.05); }
+    .card-glow { transition: all 0.3s ease; border: 1px solid #e2e8f0; }
+    .card-glow:hover { transform: translateY(-8px); box-shadow: 0 0 20px rgba(51, 181, 102, 0.4); border-color: #33B566; }
+  </style>
+</head>
+<body class="bg-brand-bg text-slate-800">
+  <div id="static-loading-shield" style="position:fixed; top:0; left:0; width:100%; height:100%; background-color:#0f172a; z-index:999999; pointer-events:none;"></div>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    const CustomCursor = () => {
+      const [pos, setPos] = useState({ x: 0, y: 0 });
+      const [isHovering, setIsHovering] = useState(false);
+
+      useEffect(() => {
+        const move = (e) => setPos({ x: e.clientX, y: e.clientY });
+        const checkHover = (e) => {
+          const target = e.target.closest('a, button, .compliance-card, .card-glow, input, textarea');
+          setIsHovering(!!target);
+        };
+        window.addEventListener('mousemove', move);
+        window.addEventListener('mouseover', checkHover);
+        document.body.classList.add('custom-cursor-active');
+        return () => { 
+          window.removeEventListener('mousemove', move); 
+          window.removeEventListener('mouseover', checkHover);
+          document.body.classList.remove('custom-cursor-active');
+        };
+      }, []);
+
+      return (
+        <div 
+          className="fixed pointer-events-none z-[10000] transition-transform duration-200 ease-out hidden md:flex"
+          style={{ 
+            left: pos.x, top: pos.y, 
+            transform: `translate(-50%, -50%) scale(${isHovering ? 1.5 : 1}) rotate(${isHovering ? 15 : 0}deg)`,
+            fontSize: '32px',
+            filter: 'drop-shadow(0px 4px 6px rgba(0,0,0,0.4))'
+          }}
+        >🍋</div>
+      );
+    };
+
+    const PageManager = ({ children }) => {
+      const [overlayState, setOverlayState] = useState('entering'); 
+      const [contentOpacity, setContentOpacity] = useState(0);
+
+      useEffect(() => { 
+        setTimeout(() => {
+          setOverlayState('idle');
+          setContentOpacity(1);
+        }, 150); 
+        
+        const shield = document.getElementById('static-loading-shield');
+        if (shield) { 
+          shield.style.opacity = '0'; 
+          shield.style.transition = 'opacity 1.6s cubic-bezier(0.83, 0, 0.17, 1)'; 
+          setTimeout(() => shield.remove(), 1600); 
+        }
+      }, []);
+      
+      useEffect(() => {
+        const handleLink = (e) => {
+          const target = e.target.closest('a');
+          if (target && target.href && target.href.includes('.html') && target.target !== '_blank' && !target.href.includes('#')) {
+            const url = new URL(target.href);
+            if (url.pathname !== window.location.pathname) {
+              e.preventDefault();
+              setOverlayState('exiting');
+              setContentOpacity(0);
+              setTimeout(() => { window.location.href = target.href; }, 1500);
+            }
+          }
+        };
+        document.addEventListener('click', handleLink);
+        return () => document.removeEventListener('click', handleLink);
+      }, []);
+
+      return (
+        <React.Fragment>
+          <CustomCursor />
+          {/* Transition Curtain */}
+          <div 
+            className="fixed inset-0 bg-brand-dark z-[9999] pointer-events-none flex items-center justify-center shadow-2xl" 
+            style={{ 
+              transition: 'transform 1.6s cubic-bezier(0.83, 0, 0.17, 1)',
+              transform: overlayState === 'entering' ? 'translateY(0)' : overlayState === 'idle' ? 'translateY(-100%)' : 'translateY(0)' 
+            }}
+          >
+             <div className="flex flex-col items-center gap-4">
+               <img src="assets/logo.png" alt="Loading Transition" className="h-16 animate-pulse opacity-20" />
+               <div className="w-32 h-0.5 bg-brand-accent/20 overflow-hidden relative">
+                 <div className="absolute inset-0 bg-brand-accent animate-loading-bar"></div>
+               </div>
+             </div>
+          </div>
+          <div style={{ opacity: contentOpacity, transform: `scale(${overlayState === 'idle' ? 1 : 0.95})`, transition: 'all 1.6s cubic-bezier(0.83, 0, 0.17, 1)' }}>
+            {children}
+          </div>
+          <style>{`
+            @keyframes loading-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+            .animate-loading-bar { animation: loading-bar 1.5s infinite; }
+          `}</style>
+        </React.Fragment>
+      );
+    };
+
+    const NavBar = () => {
+      const [isOpen, setIsOpen] = useState(false);
+      const activePath = window.location.pathname.split('/').pop() || 'index.html';
+
+      return (
+        <header className="bg-white shadow-md py-4 sticky top-0 z-50 transition-all duration-300">
+          <div className="container mx-auto px-4 sm:px-6 flex justify-between items-center">
+            <a href="index.html" className="transition-transform hover:scale-105 shrink-0"><img src="assets/logo.png" alt="Company Logo Demo" className="h-10 md:h-12" /></a>
+            
+            <nav className="hidden lg:flex gap-8 text-sm font-bold uppercase tracking-wider">
+              <a href="index.html" className={`nav-link ${activePath === 'index.html' ? 'active' : ''}`}>Company</a>
+              <a href="services.html" className={`nav-link ${activePath === 'services.html' ? 'active' : ''}`}>Services</a>
+              <a href="products.html" className={`nav-link ${activePath === 'products.html' ? 'active' : ''}`}>Products</a>
+              <a href="quality.html" className={`nav-link ${activePath === 'quality.html' ? 'active' : ''}`}>Quality</a>
+              <a href="team.html" className={`nav-link ${activePath === 'team.html' ? 'active' : ''}`}>Team</a>
+            </nav>
+
+            <button onClick={() => setIsOpen(!isOpen)} className="lg:hidden p-2 text-brand-main focus:outline-none">
+              <div className="w-6 h-0.5 bg-brand-main mb-1.5 transition-all" style={{ transform: isOpen ? 'rotate(45deg) translate(5px, 5px)' : 'none' }}></div>
+              <div className="w-6 h-0.5 bg-brand-main mb-1.5 transition-all" style={{ opacity: isOpen ? 0 : 1 }}></div>
+              <div className="w-6 h-0.5 bg-brand-main transition-all" style={{ transform: isOpen ? 'rotate(-45deg) translate(5px, -5px)' : 'none' }}></div>
+            </button>
+          </div>
+
+          <div className={`lg:hidden overflow-hidden transition-all duration-500 ease-in-out bg-slate-50 border-b border-slate-200 ${isOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'}`}>
+            <div className="flex flex-col py-6 px-6 gap-6 font-bold uppercase tracking-widest text-sm">
+              <a href="index.html" className={`transition-all ${activePath === 'index.html' ? 'text-brand-accent border-l-4 border-brand-accent pl-4' : 'text-slate-600 hover:text-brand-main'}`}>Company</a>
+              <a href="services.html" className={`transition-all ${activePath === 'services.html' ? 'text-brand-accent border-l-4 border-brand-accent pl-4' : 'text-slate-600 hover:text-brand-main'}`}>Services</a>
+              <a href="products.html" className={`transition-all ${activePath === 'products.html' ? 'text-brand-accent border-l-4 border-brand-accent pl-4' : 'text-slate-600 hover:text-brand-main'}`}>Products</a>
+              <a href="quality.html" className={`transition-all ${activePath === 'quality.html' ? 'text-brand-accent border-l-4 border-brand-accent pl-4' : 'text-slate-600 hover:text-brand-main'}`}>Quality</a>
+              <a href="team.html" className={`transition-all ${activePath === 'team.html' ? 'text-brand-accent border-l-4 border-brand-accent pl-4' : 'text-slate-600 hover:text-brand-main'}`}>Team</a>
+            </div>
+          </div>
+        </header>
+      );
+    };
+
+    const members = [
+      { name: 'Profile Holder 01', title: 'Executive Title', img: 'Premier (14).png', bio: 'This bio section utilizes a controlled CSS max-height transition to animate open cleanly. The data array maps directly to the React component, ensuring no DOM pollution.' },
+      { name: 'Profile Holder 02', title: 'Management Tile', img: 'Premier (15).png', bio: 'A flexbox skeleton structure is used here to guarantee that text elements wrap cleanly regardless of how long the profile name or the job title string gets on mobile.' },
+      { name: 'Profile Holder 03', title: 'Director Role', img: 'Premier (16).png', bio: 'The styling includes subtle hover-state changes on the card border and the name title, encouraging users to physically interact with the interface elements.' },
+      { name: 'Profile Holder 04', title: 'Senior Position', img: 'Premier (17).png', bio: 'These expanding bio cards solve the UX problem of overwhelming a user with massive walls of text, letting them selectively consume details.' },
+      { name: 'Profile Holder 05', title: 'Specialist', img: 'assets/portrait_andy.png', bio: 'Notice how the action button changes contextually depending on the component state, from "View Full Bio" to "Hide Details," keeping UI intuitive.' },
+      { name: 'Profile Holder 06', title: 'Operations', img: 'assets/portrait_kendall.png', bio: 'Even when expanded, the sub-element container maintains internal padding to ensure the typography remains easy to scan and parse.' },
+      { name: 'Profile Holder 07', title: 'Support', img: 'assets/portrait_blake.png', bio: 'This demonstrates handling multiple nested React components gracefully mapping out scalable data.' }
+    ];
+
+    const TeamCard = ({ member, index }) => {
+      const [expanded, setExpanded] = useState(false);
+      return (
+        <div className="bg-white rounded-2xl p-8 md:p-12 card-glow fade-in-up shadow-sm border border-slate-100 hover:border-l-8 hover:border-l-brand-accent transition-all duration-300 group" style={{ animationDelay: `${index * 0.1}s` }}>
+          <div className="flex flex-col md:flex-row gap-8 items-start md:items-center">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 flex-grow">
+              <div>
+                <h3 className="text-3xl font-black text-brand-main mb-1 tracking-tight group-hover:text-brand-accent transition-colors">{member.name}</h3>
+                <p className="text-brand-accent font-bold uppercase tracking-[0.3em] text-xs">{member.title}</p>
+              </div>
+              <button 
+                onClick={() => setExpanded(!expanded)} 
+                className="text-[11px] font-black text-brand-main border-2 border-brand-main hover:bg-brand-main hover:text-white px-6 py-2 rounded-full transition-all uppercase tracking-widest whitespace-nowrap self-start md:self-center"
+              >
+                {expanded ? 'Hide Details' : 'View Full Bio'}
+              </button>
+            </div>
+          </div>
+          
+          <div className={`overflow-hidden transition-all duration-500 ease-in-out ${expanded ? 'max-h-[1000px] opacity-100 mt-8' : 'max-h-0 opacity-0'}`}>
+            <div className="prose prose-slate max-w-none border-t border-slate-100 pt-8">
+              <p className="text-slate-600 text-lg leading-relaxed font-medium italic">
+                "{member.bio}"
+              </p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const ContactForm = () => (
+      <section className="py-24 bg-slate-50 border-t border-slate-200 fade-in-up" style={{ animationDelay: '0.8s' }}>
+        <div className="container mx-auto px-4 sm:px-6 max-w-full md:max-w-4xl text-center">
+          <h2 className="text-4xl font-serif font-bold text-brand-main mb-4">Interactive Form Component</h2>
+          <p className="text-slate-600 text-lg mb-10">This form demonstrates robust input field styling. Notice the smooth focus states and border interactions designed to guide user input efficiently.</p>
+          <form action="#" method="POST" className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left shadow-sm bg-white p-8 rounded-xl border border-slate-200">
+            <input type="hidden" name="access_key" value="demo-key" />
+            <div className="flex flex-col">
+              <label className="text-sm font-bold text-brand-main mb-2 uppercase">Input Field 01</label>
+              <input type="text" name="name" required className="border-2 border-slate-200 focus:border-brand-main p-4 rounded outline-none transition" placeholder="Placeholder Data" />
+            </div>
+            <div className="flex flex-col">
+              <label className="text-sm font-bold text-brand-main mb-2 uppercase">Input Field 02</label>
+              <input type="text" name="company" required className="border-2 border-slate-200 focus:border-brand-main p-4 rounded outline-none transition" placeholder="Placeholder Data" />
+            </div>
+            <div className="flex flex-col md:col-span-2">
+              <label className="text-sm font-bold text-brand-main mb-2 uppercase">Email Field</label>
+              <input type="email" name="email" required className="border-2 border-slate-200 focus:border-brand-main p-4 rounded outline-none transition" placeholder="example@demo.com" />
+            </div>
+            <div className="flex flex-col md:col-span-2">
+              <label className="text-sm font-bold text-brand-main mb-2 uppercase">Text Area</label>
+              <textarea name="message" rows="5" required className="border-2 border-slate-200 focus:border-brand-main p-4 rounded outline-none transition" placeholder="Large text input area..."></textarea>
+            </div>
+            <input type="hidden" name="subject" value="Demo Inquiry" />
+            <input type="hidden" name="from_name" value="Demo Website" />
+            <div className="md:col-span-2 text-center mt-4">
+              <button type="submit" className="bg-brand-accent text-white font-bold uppercase tracking-widest py-4 px-12 rounded btn-scale border-none transition-all hover:bg-brand-main" style={{ boxShadow: '0 4px 15px rgba(51, 181, 102, 0.4)' }}>
+                Action Trigger
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+    );
+
+    const TeamApp = () => {
+      const [isVisible, setIsVisible] = useState(false);
+      const ref = useRef(null);
+
+      useEffect(() => {
+        const observer = new IntersectionObserver(([entry]) => {
+          if (entry.isIntersecting) setIsVisible(true);
+        }, { threshold: 0.1 });
+        if (ref.current) observer.observe(ref.current);
+        return () => observer.disconnect();
+      }, []);
+
+      return (
+        <section className="py-24 container mx-auto px-4 sm:px-6 max-w-5xl flex-grow" ref={ref}>
+          <p className={`text-brand-accent font-bold uppercase tracking-[0.4em] text-xs mb-6 text-center transition-all duration-700 ${isVisible ? 'opacity-100' : 'opacity-0'}`}>Expandable UI Components</p>
+          <h1 className={`text-4xl md:text-7xl font-black text-brand-main mb-20 text-center transition-all duration-1000 uppercase ${isVisible ? 'opacity-100 tracking-tighter translate-y-0' : 'opacity-0 tracking-[0.5em] translate-y-10'}`}>
+            Data Organization
+          </h1>
+          <div className="flex flex-col gap-6">
+            {members.map((m, i) => <TeamCard key={m.name} member={m} index={i} />)}
+          </div>
+        </section>
+      );
+    };
+
+    const App = () => (
+      <PageManager>
+        <div className="min-h-screen flex flex-col bg-brand-bg">
+          <NavBar />
+          <TeamApp />
+          <ContactForm />
+          <footer className="bg-slate-900 py-12 text-slate-400 mt-auto">
+            <div className="container mx-auto px-4 sm:px-6 flex flex-col md:flex-row justify-between items-center gap-8 text-center md:text-left">
+              <div>
+                <img src="assets/logo.png" alt="Company Logo Demo" className="h-10 bg-white p-2 rounded mb-4 mx-auto md:mx-0" />
+                <p>&copy; {new Date().getFullYear()} Your Company Name. All Rights Reserved.</p>
+              </div>
+              <div className="flex flex-col md:flex-row gap-8">
+                <div>
+                  <p className="font-bold text-white mb-1">Corporate Headquarters</p>
+                  <p className="text-sm">123 Business Avenue, Suite 100, Metropolis</p>
+                  <p className="text-sm">Contact: (555) 123-4567</p>
+                  <p className="text-sm">Primary Industry Focus</p>
+                </div>
+                <div>
+                  <p className="font-bold text-white mb-1">Secondary Office</p>
+                  <p className="text-sm">456 Expansion Blvd, Capital City</p>
+                </div>
+              </div>
+            </div>
+          </footer>
+        </div>
+      </PageManager>
+    );
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
+

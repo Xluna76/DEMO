@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your Company Name Here — Professional Web Design Demo</title>
+  <meta name="description" content="A demonstration of a premium, high-speed B2B website template. Featuring smooth scroll animations, custom cursor logic, and advanced React integration.">
+  <meta property="og:title" content="Your Company Portfolio — High-End Web Template">
+  <meta property="og:description" content="Experience dynamic page transitions, sticky navigation, and engaging 3D interactions designed to capture user engagement.">
+  <meta property="og:image" content="assets/logo.png">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            heading: ['Outfit', 'sans-serif']
+          },
+          colors: {
+            brand: { main: '#184D88', accent: '#33B566', bg: '#f8fafc', dark: '#0f172a' }
+          }
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    html, body { background-color: #0f172a; font-family: 'Inter', sans-serif; color: #334155; scroll-behavior: smooth; overflow-x: hidden; margin: 0; padding: 0; }
+    h1, h2, h3, h4, h5, h6, .font-black, .font-serif, .font-bold { font-family: 'Outfit', sans-serif !important; }
+    @media (pointer: fine) {
+      .custom-cursor-active * { cursor: none !important; }
+    }
+    .fade-in-up { opacity: 0; transform: translateY(20px); animation: fadeInUp 0.8s ease-out forwards; }
+    @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
+    .nav-link { position: relative; font-weight: 600; color: #64748b; transition: color 0.3s; padding-bottom: 4px; }
+    .nav-link:hover { color: #184D88; }
+    .nav-link.active { font-weight: 800; color: #184D88; border-bottom: 4px solid #33B566; }
+    .card-glow { transition: all 0.3s ease; border: 1px solid #e2e8f0; border-left: 6px solid transparent; }
+    .card-glow:hover { transform: translateY(-8px); box-shadow: 0 0 20px rgba(51, 181, 102, 0.4); border-color: #33B566; border-left-color: #33B566; }
+    .stat-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(51,181,102,0.2); border-radius: 12px; transition: all 0.3s; }
+    .stat-card:hover { background: rgba(51,181,102,0.08); border-color: #33B566; }
+  </style>
+</head>
+<body class="bg-brand-bg text-slate-800">
+  <div id="static-loading-shield" style="position:fixed; top:0; left:0; width:100%; height:100%; background-color:#0f172a; z-index:999999; pointer-events:none;"></div>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useRef, useEffect } = React;
+
+    const CustomCursor = () => {
+      const [pos, setPos] = useState({ x: 0, y: 0 });
+      const [isHovering, setIsHovering] = useState(false);
+
+      useEffect(() => {
+        const move = (e) => setPos({ x: e.clientX, y: e.clientY });
+        const checkHover = (e) => {
+          const target = e.target.closest('a, button, .card-glow, input, textarea');
+          setIsHovering(!!target);
+        };
+        window.addEventListener('mousemove', move);
+        window.addEventListener('mouseover', checkHover);
+        document.body.classList.add('custom-cursor-active');
+        return () => {
+          window.removeEventListener('mousemove', move);
+          window.removeEventListener('mouseover', checkHover);
+          document.body.classList.remove('custom-cursor-active');
+        };
+      }, []);
+
+      return (
+        <div
+          className="fixed pointer-events-none z-[10000] transition-transform duration-200 ease-out hidden md:flex"
+          style={{
+            left: pos.x, top: pos.y,
+            transform: `translate(-50%, -50%) scale(${isHovering ? 1.5 : 1}) rotate(${isHovering ? 15 : 0}deg)`,
+            fontSize: '32px',
+            filter: 'drop-shadow(0px 4px 6px rgba(0,0,0,0.4))'
+          }}
+        >🍎</div>
+      );
+    };
+
+    const PageManager = ({ children }) => {
+      const [overlayState, setOverlayState] = useState('entering');
+      const [contentOpacity, setContentOpacity] = useState(0);
+
+      useEffect(() => {
+        setTimeout(() => {
+          setOverlayState('idle');
+          setContentOpacity(1);
+        }, 150);
+
+        const shield = document.getElementById('static-loading-shield');
+        if (shield) {
+          shield.style.opacity = '0';
+          shield.style.transition = 'opacity 1.6s cubic-bezier(0.83, 0, 0.17, 1)';
+          setTimeout(() => shield.remove(), 1600);
+        }
+      }, []);
+
+      useEffect(() => {
+        const handleLink = (e) => {
+          const target = e.target.closest('a');
+          if (target && target.href && target.href.includes('.html') && target.target !== '_blank' && !target.href.includes('#')) {
+            const url = new URL(target.href);
+            if (url.pathname !== window.location.pathname) {
+              e.preventDefault();
+              setOverlayState('exiting');
+              setContentOpacity(0);
+              setTimeout(() => { window.location.href = target.href; }, 1500);
+            }
+          }
+        };
+        document.addEventListener('click', handleLink);
+        return () => document.removeEventListener('click', handleLink);
+      }, []);
+
+      return (
+        <React.Fragment>
+          <CustomCursor />
+          <div
+            className="fixed inset-0 bg-brand-dark z-[9999] pointer-events-none flex items-center justify-center shadow-2xl"
+            style={{
+              transition: 'transform 1.6s cubic-bezier(0.83, 0, 0.17, 1)',
+              transform: overlayState === 'entering' ? 'translateY(0)' : overlayState === 'idle' ? 'translateY(-100%)' : 'translateY(0)'
+            }}
+          >
+             <div className="flex flex-col items-center gap-4">
+               <img src="assets/logo.png" alt="Premier Produce" className="h-16 animate-pulse opacity-20" />
+               <div className="w-32 h-0.5 bg-brand-accent/20 overflow-hidden relative">
+                 <div className="absolute inset-0 bg-brand-accent animate-loading-bar"></div>
+               </div>
+             </div>
+          </div>
+          <div style={{ opacity: contentOpacity, transform: `scale(${overlayState === 'idle' ? 1 : 0.95})`, transition: 'all 1.6s cubic-bezier(0.83, 0, 0.17, 1)' }}>
+            {children}
+          </div>
+          <style>{`
+            @keyframes loading-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+            .animate-loading-bar { animation: loading-bar 1.5s infinite; }
+          `}</style>
+        </React.Fragment>
+      );
+    };
+
+    const NavBar = () => {
+      const [isOpen, setIsOpen] = useState(false);
+      const activePath = window.location.pathname.split('/').pop() || 'index.html';
+
+      return (
+        <header className="bg-white shadow-md py-4 sticky top-0 z-50 transition-all duration-300">
+          <div className="container mx-auto px-4 sm:px-6 flex justify-between items-center">
+            <a href="index.html" className="transition-transform hover:scale-105 shrink-0"><img src="assets/logo.png" alt="Company Logo Demo" className="h-10 md:h-12" /></a>
+
+            <nav className="hidden lg:flex gap-8 text-sm font-bold uppercase tracking-wider">
+              <a href="index.html" className={`nav-link ${activePath === 'index.html' ? 'active' : ''}`}>Company</a>
+              <a href="services.html" className={`nav-link ${activePath === 'services.html' ? 'active' : ''}`}>Services</a>
+              <a href="products.html" className={`nav-link ${activePath === 'products.html' ? 'active' : ''}`}>Products</a>
+              <a href="quality.html" className={`nav-link ${activePath === 'quality.html' ? 'active' : ''}`}>Quality</a>
+              <a href="team.html" className={`nav-link ${activePath === 'team.html' ? 'active' : ''}`}>Team</a>
+            </nav>
+
+            <button onClick={() => setIsOpen(!isOpen)} className="lg:hidden p-2 text-brand-main focus:outline-none">
+              <div className="w-6 h-0.5 bg-brand-main mb-1.5 transition-all" style={{ transform: isOpen ? 'rotate(45deg) translate(5px, 5px)' : 'none' }}></div>
+              <div className="w-6 h-0.5 bg-brand-main mb-1.5 transition-all" style={{ opacity: isOpen ? 0 : 1 }}></div>
+              <div className="w-6 h-0.5 bg-brand-main transition-all" style={{ transform: isOpen ? 'rotate(-45deg) translate(5px, -5px)' : 'none' }}></div>
+            </button>
+          </div>
+
+          <div className={`lg:hidden overflow-hidden transition-all duration-500 ease-in-out bg-slate-50 border-b border-slate-200 ${isOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'}`}>
+            <div className="flex flex-col py-6 px-6 gap-6 font-bold uppercase tracking-widest text-sm">
+              <a href="index.html" className={`transition-all ${activePath === 'index.html' ? 'text-brand-accent border-l-4 border-brand-accent pl-4' : 'text-slate-600 hover:text-brand-main'}`}>Company</a>
+              <a href="services.html" className={`transition-all ${activePath === 'services.html' ? 'text-brand-accent border-l-4 border-brand-accent pl-4' : 'text-slate-600 hover:text-brand-main'}`}>Services</a>
+              <a href="products.html" className={`transition-all ${activePath === 'products.html' ? 'text-brand-accent border-l-4 border-brand-accent pl-4' : 'text-slate-600 hover:text-brand-main'}`}>Products</a>
+              <a href="quality.html" className={`transition-all ${activePath === 'quality.html' ? 'text-brand-accent border-l-4 border-brand-accent pl-4' : 'text-slate-600 hover:text-brand-main'}`}>Quality</a>
+              <a href="team.html" className={`transition-all ${activePath === 'team.html' ? 'text-brand-accent border-l-4 border-brand-accent pl-4' : 'text-slate-600 hover:text-brand-main'}`}>Team</a>
+            </div>
+          </div>
+        </header>
+      );
+    };
+
+    const stats = [
+      { value: 'Data 01', label: 'Metric Showcase', sub: 'Subtext demonstrating how data visualizations communicate scale and success.' },
+      { value: '002', label: 'Strategic Feature', sub: 'These highlight key selling points with smooth staggered fade-in animations.' },
+      { value: '24/7', label: 'Always Active', sub: 'Custom micro-interactions attached to each card for enhanced engagement.' },
+      { value: '100%', label: 'Performance Rate', sub: 'Metrics are formatted cleanly with responsive grid layouts for all devices.' },
+    ];
+
+    const pillars = [
+      {
+        icon: '💻',
+        title: 'Dynamic Web Interactions',
+        desc: 'This card component features CSS-driven hover effects and tailored border-glow transitions. It is designed to elegantly present core services while retaining a clean, sophisticated aesthetic.'
+      },
+      {
+        icon: '⚡',
+        title: 'Optimized Asset Delivery',
+        desc: 'Built around high-performance reactivity. The architecture ensures minimal load delays and fluid scaling, making it ideal for presenting robust enterprise or portfolio content.'
+      },
+      {
+        icon: '🔗',
+        title: 'Seamless Architecture',
+        desc: 'Under the hood, this template uses a customized React application structure injected natively, maintaining robust routing and state management without the overhead of heavy frameworks.'
+      },
+      {
+        icon: '🛡️',
+        title: 'Enterprise-Grade Security',
+        desc: 'Component architecture is strictly audited for clean code practices. Each animated feature is optimized to preserve UX performance alongside high visual fidelity.'
+      },
+    ];
+
+    const CompanyApp = () => {
+      const [isVisible, setIsVisible] = useState(false);
+      const [pillarsVisible, setPillarsVisible] = useState(false);
+      const heroRef = useRef(null);
+      const pillarsRef = useRef(null);
+
+      useEffect(() => {
+        const obs1 = new IntersectionObserver(([e]) => { if (e.isIntersecting) setIsVisible(true); }, { threshold: 0.1 });
+        const obs2 = new IntersectionObserver(([e]) => { if (e.isIntersecting) setPillarsVisible(true); }, { threshold: 0.1 });
+        if (heroRef.current) obs1.observe(heroRef.current);
+        if (pillarsRef.current) obs2.observe(pillarsRef.current);
+        return () => { obs1.disconnect(); obs2.disconnect(); };
+      }, []);
+
+      return (
+        <div className="flex flex-col">
+
+          {/* Hero */}
+          <section ref={heroRef} className="bg-slate-900 relative overflow-hidden py-28 md:py-40">
+            <div className="absolute inset-0 opacity-20">
+              <img src="assets/Premier (12).png" alt="" className="w-full h-full object-cover" style={{ mixBlendMode: 'overlay' }} />
+            </div>
+            <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-900/80 to-transparent z-0"></div>
+            <div className="container mx-auto px-4 sm:px-6 relative z-10 max-w-4xl">
+              <p className={`text-brand-accent font-bold uppercase tracking-[0.4em] text-sm mb-6 fade-in-up transition-all duration-700 ${isVisible ? 'opacity-100' : 'opacity-0'}`} style={{ animationDelay: '0.1s' }}>
+                City, State · Est. Year
+              </p>
+              <h1 className={`text-5xl md:text-8xl font-black text-white leading-[0.9] mb-8 transition-all duration-1000 uppercase ${isVisible ? 'opacity-100 tracking-tighter' : 'opacity-0 tracking-[0.3em]'}`}>
+                Your<br />
+                <span className="text-brand-accent">Brand Identity.</span><br />
+                Amplified.
+              </h1>
+              <div className={`w-24 h-1 bg-brand-accent mb-10 transition-all duration-1000 delay-500 ${isVisible ? 'w-24' : 'w-0'}`}></div>
+              <p className={`text-xl text-slate-300 max-w-2xl leading-relaxed fade-in-up ${isVisible ? 'opacity-100' : 'opacity-0'}`} style={{ animationDelay: '0.4s' }}>
+                Welcome to a high-fidelity web design template. This hero section is engineered to immediately capture attention using staggered entryway animations, heavy typographic contrast, and layered visual overlays. Notice the custom cursor adaptation over interactive elements.
+              </p>
+              <div className={`flex flex-wrap gap-4 mt-10 fade-in-up ${isVisible ? 'opacity-100' : 'opacity-0'}`} style={{ animationDelay: '0.6s' }}>
+                <a href="products.html" className="bg-brand-accent text-white font-bold uppercase tracking-widest py-4 px-10 rounded transition-all hover:bg-green-500" style={{ boxShadow: '0 4px 15px rgba(51,181,102,0.4)' }}>Action Trigger</a>
+                <a href="mailto:xluna76@gmail.com" className="border-2 border-white text-white font-bold uppercase tracking-widest py-4 px-10 rounded transition-all hover:bg-white hover:text-brand-main">Link to Your Page</a>
+              </div>
+            </div>
+          </section>
+
+          {/* Stats */}
+          <section className="bg-slate-900 border-t border-slate-800 py-16">
+            <div className="container mx-auto px-4 sm:px-6">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+                {stats.map((s, i) => (
+                  <div key={i} className={`stat-card p-6 text-center fade-in-up`} style={{ animationDelay: `${i * 0.1}s` }}>
+                    <div className="text-4xl md:text-5xl font-black text-brand-accent mb-2">{s.value}</div>
+                    <div className="text-white font-bold uppercase tracking-widest text-xs mb-2">{s.label}</div>
+                    <div className="text-slate-400 text-xs leading-relaxed">{s.sub}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Origin Story */}
+          <section className="py-24 bg-brand-bg">
+            <div className="container mx-auto px-4 sm:px-6">
+              <div className="flex flex-col lg:flex-row gap-16 items-center">
+                <div className="lg:w-1/2">
+                  <p className="text-brand-accent font-bold uppercase tracking-[0.4em] text-xs mb-4">Implementation Story</p>
+                  <h2 className="text-4xl md:text-5xl font-black text-brand-main mb-6 leading-tight">Elevating user experience through conscious design.</h2>
+                  <div className="h-1 w-16 bg-brand-accent mb-8"></div>
+                  <p className="text-slate-600 text-lg leading-relaxed mb-6">
+                    This narrative block is designed to provide organizational history or mission context. The robust typography pairs "Outfit" for high-impact headers with "Inter" for highly legible body copy.
+                  </p>
+                  <p className="text-slate-600 text-lg leading-relaxed mb-6">
+                    As users scroll through this segment, they encounter carefully managed whitespace. This structure prevents cognitive overload and maintains a premier, high-end feel suitable for corporate environments.
+                  </p>
+                  <p className="text-slate-600 text-lg leading-relaxed">
+                    Accompanying the text is a responsive grid showcasing brand imagery. The dual-image setup introduces a subtle layout asymmetry, catching the eye and drawing attention downwards to further interaction points.
+                  </p>
+                </div>
+                <div className="lg:w-1/2 grid grid-cols-2 gap-4">
+                  <img src="assets/demo_workspace_1.jpg" alt="Professional workspace overview" className="rounded-xl object-cover w-full aspect-square shadow-xl" />
+                  <img src="assets/demo_workspace_2.jpg" alt="Design layout workspace" className="rounded-xl object-cover w-full aspect-square shadow-xl mt-8" />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Our Pillars */}
+          <section ref={pillarsRef} className="py-24 bg-slate-900">
+            <div className="container mx-auto px-4 sm:px-6">
+              <div className="text-center mb-16">
+                <p className="text-brand-accent font-bold uppercase tracking-[0.4em] text-xs mb-4">Technical Breakdown</p>
+                <h2 className={`text-4xl md:text-6xl font-black text-white mb-4 transition-all duration-1000 uppercase ${pillarsVisible ? 'opacity-100 tracking-tighter' : 'opacity-0 tracking-[0.3em]'}`}>
+                  Feature Showcase
+                </h2>
+                <div className={`w-20 h-1 bg-brand-accent mx-auto transition-all duration-1000 delay-500 ${pillarsVisible ? 'w-20' : 'w-0'}`}></div>
+              </div>
+              <div className="grid md:grid-cols-2 gap-6 max-w-5xl mx-auto">
+                {pillars.map((p, i) => (
+                  <div key={i} className={`card-glow bg-slate-800 rounded-xl p-8 fade-in-up`} style={{ animationDelay: `${i * 0.1 + 0.2}s` }}>
+                    <div className="text-4xl mb-4">{p.icon}</div>
+                    <h3 className="text-xl font-bold text-white mb-3">{p.title}</h3>
+                    <div className="h-0.5 w-8 bg-brand-accent mb-4"></div>
+                    <p className="text-slate-400 leading-relaxed">{p.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Two Facilities */}
+          <section className="py-24 bg-brand-bg">
+            <div className="container mx-auto px-4 sm:px-6">
+              <div className="text-center mb-16">
+                <p className="text-brand-accent font-bold uppercase tracking-[0.4em] text-xs mb-4">Our Footprint</p>
+                <h2 className="text-4xl md:text-5xl font-black text-brand-main mb-4 uppercase tracking-tighter">Two Markets. One Standard.</h2>
+                <div className="h-1 w-20 bg-brand-accent mx-auto"></div>
+              </div>
+              <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+                <div className="bg-white rounded-2xl p-10 shadow-sm border border-slate-100 card-glow">
+                  <div className="w-14 h-14 bg-brand-main rounded-full flex items-center justify-center text-2xl mb-6 text-white font-black">HQ</div>
+                  <h3 className="text-2xl font-black text-brand-main mb-2">Location Identifier 01</h3>
+                  <div className="h-0.5 w-10 bg-brand-accent mb-5"></div>
+                  <p className="text-slate-500 mb-4 leading-relaxed">This section is formatted to display physical locations or specialized divisions. The container uses a clean, light mode contrast against the previous dark section to re-engage user attention during the scrolling journey.</p>
+                  <div className="text-sm text-slate-700 font-medium space-y-1">
+                    <p>📍 Street Address, City, State, ZIP</p>
+                    <p>📞 (555) 123-4567</p>
+                    <p className="text-brand-accent font-bold">Functionality · Keyword · Highlight</p>
+                  </div>
+                </div>
+                <div className="bg-white rounded-2xl p-10 shadow-sm border border-slate-100 card-glow">
+                  <div className="w-14 h-14 bg-brand-accent rounded-full flex items-center justify-center text-2xl mb-6 text-white font-black">EX</div>
+                  <h3 className="text-2xl font-black text-brand-main mb-2">Location Identifier 02</h3>
+                  <div className="h-0.5 w-10 bg-brand-accent mb-5"></div>
+                  <p className="text-slate-500 mb-4 leading-relaxed">Note the continuous use of color tokens applied to the icons and dividers. Everything in this interface connects back to a centralized Tailwind configuration, ensuring perfect brand synchronization across pages.</p>
+                  <div className="text-sm text-slate-700 font-medium space-y-1">
+                    <p>📍 Secondary Address, City, State</p>
+                    <p className="text-brand-accent font-bold">Additional Service · Capability</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* CTA */}
+          <section className="py-24 bg-brand-main relative overflow-hidden">
+            <div className="container mx-auto px-4 sm:px-6 text-center relative z-10 max-w-3xl">
+              <h2 className="text-4xl md:text-6xl font-black text-white mb-6 uppercase tracking-tighter">Ready to Deploy?</h2>
+              <p className="text-blue-200 text-lg mb-10 leading-relaxed">This call-to-action block uses high contrast and central alignment to drive user conversion. It is the perfect anchor point for a lead generation funnel.</p>
+              <a href="mailto:xluna76@gmail.com" className="inline-block bg-brand-accent text-white font-bold uppercase tracking-widest py-5 px-14 rounded transition-all hover:bg-green-500 text-lg" style={{ boxShadow: '0 4px 20px rgba(51,181,102,0.5)' }}>
+                Action Trigger →
+              </a>
+            </div>
+          </section>
+
+        </div>
+      );
+    };
+
+    const App = () => (
+      <PageManager>
+        <div className="min-h-screen flex flex-col bg-brand-bg">
+          <NavBar />
+          <main className="flex-grow">
+            <CompanyApp />
+          </main>
+          <footer className="bg-slate-900 py-12 text-slate-400 mt-auto">
+            <div className="container mx-auto px-4 sm:px-6 flex flex-col md:flex-row justify-between items-center gap-8 text-center md:text-left">
+              <div>
+                <img src="assets/logo.png" alt="Company Logo Demo" className="h-10 bg-white p-2 rounded mb-4 mx-auto md:mx-0" />
+                <p>&copy; {new Date().getFullYear()} Your Company Name. All Rights Reserved.</p>
+              </div>
+              <div className="flex flex-col md:flex-row gap-8">
+                <div>
+                  <p className="font-bold text-white mb-1">Corporate Headquarters</p>
+                  <p className="text-sm">123 Business Avenue, Suite 100, Metropolis</p>
+                  <p className="text-sm">Contact: (555) 123-4567</p>
+                  <p className="text-sm">Primary Industry Focus</p>
+                </div>
+                <div>
+                  <p className="font-bold text-white mb-1">Secondary Office</p>
+                  <p className="text-sm">456 Expansion Blvd, Capital City</p>
+                </div>
+              </div>
+            </div>
+          </footer>
+        </div>
+      </PageManager>
+    );
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
